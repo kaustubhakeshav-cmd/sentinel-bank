@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+
+COPY ml /app/ml
+COPY services/api /app/services/api
+
+RUN pip install --no-cache-dir -e /app/ml -e /app/services/api \
+    && mkdir -p /app/evidence_vault \
+    && chown -R appuser:appgroup /app
+
+USER appuser
+
+WORKDIR /app/services/api
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]

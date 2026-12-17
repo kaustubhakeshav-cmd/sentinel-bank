@@ -1,0 +1,126 @@
+\chapter{SYSTEM ARCHITECTURE AND REQUIREMENTS}
+
+SENTINEL BANK adopts a \textbf{modular monolith} architecture designed for strong domain separation, straightforward local verification, and a clean scale path toward container orchestration and Apache Kafka event streaming. All four frontend portals communicate through typed REST clients and authenticated WebSocket channels with a single FastAPI backend, relational database, checksummed ML registry, and out-of-web-root forensic vault.
+
+\section{System Architecture Block Diagram}
+Figure~\ref{fig:arch} illustrates the end-to-end architecture connecting the four role-specific interfaces to the backend domain modules, ML scoring engine, persistence layer, and real-time event bus.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.8cm and 1.1cm,
+    box/.style={rectangle, rounded corners=4pt, draw=vtuborderblue, fill=blue!5, thick, align=center, minimum height=1.0cm, minimum width=2.8cm, font=\small},
+    core/.style={rectangle, rounded corners=4pt, draw=color1, fill=red!5, thick, align=center, minimum height=1.0cm, minimum width=2.8cm, font=\small},
+    store/.style={cylinder, shape border rotate=90, aspect=0.25, draw=black!75, fill=gray!10, thick, align=center, minimum height=1.1cm, minimum width=2.5cm, font=\small},
+    arr/.style={-{Stealth[length=2.5mm]}, thick}
+]
+% Frontend Portals
+\node[box] (admin) {\textbf{01. Bank Admin}\\Command Centre};
+\node[box, right=0.5cm of admin] (analyst) {\textbf{02. Fraud Analyst}\\Intelligence Lab};
+\node[box, right=0.5cm of analyst] (customer) {\textbf{03. Customer}\\Secure Banking};
+\node[box, right=0.5cm of customer] (forensics) {\textbf{04. Cyber Forensics}\\Investigation Centre};
+
+% API & WS Layer
+\node[core, below=1.4cm of analyst, xshift=1.8cm, minimum width=12.0cm] (api) {\textbf{FastAPI Modular Monolith (\texttt{/api/v1})} \\ Security Headers $\cdot$ Request ID $\cdot$ Rate Limiter $\cdot$ Argon2id / JWT / TOTP MFA $\cdot$ Server-Side RBAC};
+
+% Domain Modules
+\node[box, below=1.2cm of api, xshift=-1.9cm] (ml) {\textbf{Hybrid ML Service}\\IF + LOF + RF + MAD};
+\node[box, left=0.45cm of ml] (ingest) {\textbf{Idempotent Ingestion}\\Source Hash + Rollback};
+\node[box, right=0.45cm of ml] (cases) {\textbf{Cases \& AI Assist}\\Optimistic Lock + Citations};
+\node[box, right=0.45cm of cases] (sim) {\textbf{Threat Sim \& Forensics}\\5 Scenarios + Custody};
+
+% Persistence & Real-time
+\node[store, below=1.3cm of ingest] (db) {\textbf{PostgreSQL / SQLite}\\26 Normalized Tables};
+\node[store, below=1.3cm of ml] (artifacts) {\textbf{ML Artifacts}\\SHA-256 Checksummed};
+\node[store, below=1.3cm of cases] (vault) {\textbf{Evidence Vault}\\Outside Web Root};
+\node[core, below=1.3cm of sim, minimum width=2.6cm] (ws) {\textbf{WebSocket Bus}\\Role \& Owner Scoped};
+
+% Edges
+\draw[arr] (admin.south) -- (api.north -| admin.south);
+\draw[arr] (analyst.south) -- (api.north -| analyst.south);
+\draw[arr] (customer.south) -- (api.north -| customer.south);
+\draw[arr] (forensics.south) -- (api.north -| forensics.south);
+
+\draw[arr] (api.south -| ingest.north) -- (ingest.north);
+\draw[arr] (api.south -| ml.north) -- (ml.north);
+\draw[arr] (api.south -| cases.north) -- (cases.north);
+\draw[arr] (api.south -| sim.north) -- (sim.north);
+
+\draw[arr] (ingest.east) -- (ml.west);
+\draw[arr] (ingest.south) -- (db.north);
+\draw[arr] (ml.south) -- (artifacts.north);
+\draw[arr] (cases.south) -- (db.north east);
+\draw[arr] (sim.south) -- (vault.north);
+\draw[arr] (sim.south east) -- (ws.north);
+\draw[arr] (ws.east) -- ++(0.45,0) |- (api.east);
+\end{tikzpicture}%
+}
+\caption{SENTINEL BANK Modular Monolith System Architecture}
+\label{fig:arch}
+\end{figure}
+
+\section{Database Schema and Relational Design}
+PostgreSQL 16 serves as the primary transactional database in container deployments (configured via Docker Compose alongside Redis 7), while SQLite enables zero-setup local execution through SQLAlchemy 2.0 ORM models and Alembic migrations. All financial amounts are stored strictly as integer minor units (\texttt{amount\_minor}, \texttt{balance\_minor} in \texttt{BIGINT}) rather than binary floating-point numbers, and timestamps are stored in UTC. Figure~\ref{fig:erd} summarizes the entity relationships across the 26 database tables defined in the SQLAlchemy schema.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    ent/.style={rectangle, draw=black!75, fill=blue!4, rounded corners=3pt, thick, align=left, font=\footnotesize, minimum width=3.3cm},
+    arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+\node[ent] (users) {\textbf{USERS \& RBAC}\\\texttt{users}, \texttt{roles}, \texttt{permissions}\\\texttt{role\_permissions}, \texttt{sessions}\\\texttt{login\_activities}};
+\node[ent, right=1.2cm of users] (cust) {\textbf{BANKING ENTITIES}\\\texttt{customers}, \texttt{accounts}\\\texttt{beneficiaries}, \texttt{devices}\\\texttt{customer\_profiles}};
+\node[ent, right=1.2cm of cust] (tx) {\textbf{TRANSACTIONS \& ML}\\\texttt{transactions} (UNIQUE event)\\\texttt{anomaly\_scores} (immutable)\\\texttt{model\_versions}};
+\node[ent, below=1.2cm of tx] (cases) {\textbf{TRIAGE \& CASES}\\\texttt{alerts}, \texttt{cases} (\texttt{version})\\\texttt{case\_alert\_links}\\\texttt{case\_notes}};
+\node[ent, left=1.2cm of cases] (foren) {\textbf{CYBER FORENSICS}\\\texttt{forensic\_incidents}\\\texttt{evidence} (SHA-256)\\\texttt{custody\_events}};
+\node[ent, left=1.2cm of foren] (audit) {\textbf{AUDIT \& SETTINGS}\\\texttt{audit\_events} (hash-chained)\\\texttt{in\_app\_notifications}\\\texttt{system\_settings}};
+
+\draw[arr] (users) -- node[above, font=\scriptsize]{1:1} (cust);
+\draw[arr] (cust) -- node[above, font=\scriptsize]{1:N} (tx);
+\draw[arr] (tx) -- node[right, font=\scriptsize]{triggers} (cases);
+\draw[arr] (cases) -- node[above, font=\scriptsize]{escalates} (foren);
+\draw[arr] (foren) -- node[above, font=\scriptsize]{logs} (audit);
+\draw[arr] (users) -- node[left, font=\scriptsize]{actors} (audit);
+\end{tikzpicture}%
+}
+\caption{Relational Database Entity Overview Across Identity, Banking, ML, and Forensics Domains}
+\label{fig:erd}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Core Platform Technology Stack and Module Responsibilities}
+\label{tab:techstack}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Responsibility in SENTINEL BANK} \\
+\midrule
+Frontend Shell & React 18, TypeScript, Vite & Route-split single-page app with unified authentication and 4 role themes \\
+UI Styling & Tailwind CSS, Framer Motion & Scoped CSS theme variables, reduced-motion controls, and Recharts analytics \\
+Backend API & Python 3.11, FastAPI, Pydantic v2 & Domain routers (\texttt{/auth}, \texttt{/transactions}, \texttt{/customer}, \texttt{/analyst}, \texttt{/forensics}, \texttt{/admin}, \texttt{/ai}) \\
+Persistence & SQLAlchemy 2.0, Alembic, PostgreSQL & Parameterized ORM queries, migrations, minor-unit money, and optimistic locking \\
+Machine Learning & Scikit-learn, Pandas, NumPy, Joblib & Isolation Forest, LOF (\texttt{novelty=True}), Random Forest, MAD stats, and explanations \\
+Security & Argon2-cffi, PyJWT, PyOTP & Argon2id hashes, HMAC-encrypted TOTP seeds, refresh rotation, and RBAC \\
+Real-Time & WebSockets (\texttt{/ws/stream}) & Role- and customer-ownership-isolated live alerts and heartbeat resync \\
+Testing & Pytest, Ruff, TypeScript Compiler & Security/IDOR/RBAC tests, ML leakage tests, lint checks, and production build \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Functional Requirements}
+Each of the four role-specific portals implements 20 backend-connected functional capabilities (80 operational features total), summarized below:
+\begin{itemize}
+    \item \textbf{Bank Admin Command Centre:} Executive dashboard with selectable time windows (1h/24h/7d/30d), transaction volume time series, live WebSocket feed, flagged vs.\ incident counts, risk distribution chart, customer status governance, role/capability matrix editor, staff account creation/deactivation, login and failed-authentication logs, MFA enforcement toggles, active session monitoring with revocation, suspicious IP watchlist, API/DB health telemetry, ML model deployment status and reload, escalation thresholds, searchable audit log, database row statistics, and safe emergency controls (pause ingestion, pause alert fan-out, read-only mode).
+    \item \textbf{Fraud Analyst Intelligence Lab:} Triage dashboard, transaction search, multi-parameter server-side filters (risk band, channel, minimum amount), customer behavioural profile viewer, normalized anomaly score with non-proof disclaimer, Isolation Forest vs.\ LOF vs.\ Random Forest vs.\ MAD comparisons, 5m/1h/24h velocity metrics, amount spike detection, off-peak hour analysis, region deviation checks, device novelty flags, feature contribution bar chart, citation-grounded AI summary drafter, alert-to-case creation, optimistic-concurrency verification transitions, false-positive marking, append-only notes, and CSV/JSON exports.
+    \item \textbf{Customer Secure Banking Portal:} Unified sign-in, simulated dashboard, integer-paise balance display, paginated transaction history, keyword search, spending category breakdown, new-device login alerts, login history, active session revocation, TOTP MFA enrollment with single-use recovery codes, payment simulator with live ML scoring, transaction confirmation, suspicious transaction reporting, temporary account protection toggle, trusted beneficiary management, daily/alert thresholds, live security scorecard, phishing awareness quiz, notification preferences, and constrained AI security assistant.
+    \item \textbf{Cyber Forensics Investigation Centre:} SOC KPI dashboard, live WebSocket simulated attack monitor, Threat Simulation Lab (5 deterministic scenarios + disposable reset), suspicious login detection, account takeover indicators, phishing incident tracking, unauthorized transfer tracing, RFC 5737 IP reputation monitor, device fingerprint registry, SVG geo-anomaly impossible-travel map, chronological raw vs.\ investigator timeline, severity classification, incident lifecycle workflow, out-of-web-root evidence capture, SHA-256 hash generation and live integrity verification, chain-of-custody ledger, hash-chained audit verification, SVG attack topology graph, MITRE ATT\&CK threat intelligence, and Section 110 forensic report generation with investigator sign-off.
+\end{itemize}
+
+\section{Non-Functional and Security Requirements}
+\begin{itemize}
+    \item \textbf{Authorization and Least Privilege:} Every API route validates JWT claims, session revocation status, capability permissions (\texttt{require\_capability}), and customer record ownership, returning \texttt{404} on foreign customer IDs to avoid resource enumeration.
+    \item \textbf{Idempotency and Concurrency:} Duplicate ingestion retries with matching \texttt{source\_event\_id} and payload hash return the original receipt, while conflicting payloads return \texttt{409 Conflict}. Analyst case transitions enforce \texttt{expected\_version} optimistic locking.
+    \item \textbf{Graceful Degradation and Accessibility:} Missing ML artifacts surface an explicit \texttt{scoring\_unavailable} status rather than defaulting to low risk. The frontend pairs colour-coded risk badges with icons and text, supports keyboard navigation, and honours \texttt{prefers-reduced-motion} alongside a manual motion pause toggle.
+\end{itemize}

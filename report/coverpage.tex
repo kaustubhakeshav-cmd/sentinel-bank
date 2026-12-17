@@ -1,0 +1,61 @@
+% ==============================================================================
+% coverpage.tex — Aligned Title Page Matching University Formatting
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\IfFileExists{design_cover.tex}{\input{design_cover}}{}%
+\centering
+\begin{singlespace}
+
+{\fontfamily{phv}\selectfont\Large\bfseries\textcolor{blue}{VISVESVARAYA TECHNOLOGICAL UNIVERSITY}\par}
+\vspace{1.5mm}
+{\fontfamily{phv}\selectfont\large\bfseries ``JNANA SANGAMA'', BELAGAVI -- 590018\par}
+\vspace{4mm}
+\IfFileExists{vtu.png}{\includegraphics[height=2.5cm]{vtu.png}}{\textbf{[VTU Logo]}}\par
+\vspace{5mm}
+
+{\large\bfseries\itshape\textcolor{color1}{A Mini Project Report (BCS586)}\par}
+\vspace{1.5mm}
+{\large\bfseries\itshape\textcolor{color1}{on}\par}
+\vspace{2.5mm}
+\parbox{0.88\textwidth}{\centering\Large\bfseries\textcolor{color1}{\MakeUppercase{\ProjectTitle}}\par}
+\vspace{5mm}
+
+{\small\itshape Submitted in partial fulfillment of the requirements for the V Semester of the degree of\par}
+\vspace{1mm}
+{\bfseries\itshape Bachelor of Engineering in Computer Science and Engineering\par}
+\vspace{1mm}
+{\small\itshape of Visvesvaraya Technological University, Belagavi\par}
+\vspace{6mm}
+
+{\bfseries\itshape\textcolor{color1}{Submitted by}\par}
+\vspace{2.5mm}
+{\large\bfseries\color{blue}
+\begin{tabular}{@{}l@{\hspace{2.2cm}}l@{}}
+\StudentOne   & \USNOne   \\
+\StudentTwo   & \USNTwo   \\
+\StudentThree & \USNThree \\
+\StudentFour  & \USNFour  \\
+\end{tabular}\par}
+\vspace{6mm}
+
+{\bfseries\itshape\textcolor{color1}{Under the Guidance of}\par}
+\vspace{2mm}
+{\large\bfseries \GuideName\par}
+{\bfseries \GuideDesignation\par}
+{\bfseries Dept. of CSE, RNSIT\par}
+\vspace{6mm}
+
+\IfFileExists{logo.png}{\includegraphics[height=2.4cm]{logo.png}}{\textbf{[RNSIT Logo]}}\par
+\vspace{3.5mm}
+{\Large\bfseries\textcolor{blue}{Department of Computer Science and Engineering}\par}
+\vspace{1.5mm}
+{\Large\bfseries\textcolor{color1}{RNS Institute of Technology}\par}
+\vspace{1.5mm}
+{\small\bfseries\textcolor{color1}{Dr.\ Vishnuvardhan Road, R.R.\ Nagar Post, Channasandra, Bengaluru -- 560098}\par}
+{\small\bfseries\textcolor{color1}{Ph: (080) 28611880 / 28611881 \quad www.rnsit.ac.in}\par}
+\vspace{3mm}
+{\Large\bfseries\textcolor{color1}{\AcademicYear}\par}
+
+\end{singlespace}
+\end{titlepage}

@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-portal="auth"] {
+  --portal-bg: #050a18;
+  --portal-surface: rgba(13, 23, 46, 0.85);
+  --portal-surface-2: rgba(21, 35, 68, 0.9);
+  --portal-border: rgba(56, 189, 248, 0.22);
+  --portal-text: #f1f5f9;
+  --portal-muted: #94a3b8;
+  --portal-accent: #38bdf8;
+  --portal-accent-soft: rgba(56, 189, 248, 0.14);
+}
+
+/* 01. BANK ADMIN – Command Centre (Navy / Electric Cyan) */
+[data-portal="admin"] {
+  --portal-bg: #040b1a;
+  --portal-surface: rgba(9, 22, 48, 0.88);
+  --portal-surface-2: rgba(14, 33, 70, 0.92);
+  --portal-border: rgba(34, 211, 238, 0.24);
+  --portal-text: #f0f9ff;
+  --portal-muted: #93c5fd;
+  --portal-accent: #22d3ee;
+  --portal-accent-soft: rgba(34, 211, 238, 0.14);
+}
+
+/* 02. FRAUD ANALYST – Intelligence Lab (Deep Violet / Neon Magenta) */
+[data-portal="analyst"] {
+  --portal-bg: #0c0618;
+  --portal-surface: rgba(24, 13, 48, 0.88);
+  --portal-surface-2: rgba(37, 20, 72, 0.92);
+  --portal-border: rgba(217, 70, 239, 0.24);
+  --portal-text: #faf5ff;
+  --portal-muted: #c4b5fd;
+  --portal-accent: #e879f9;
+  --portal-accent-soft: rgba(232, 121, 249, 0.14);
+}
+
+/* 03. CUSTOMER – Secure Banking Portal (Emerald / Teal) */
+[data-portal="customer"] {
+  --portal-bg: #041715;
+  --portal-surface: rgba(8, 37, 34, 0.86);
+  --portal-surface-2: rgba(13, 54, 49, 0.9);
+  --portal-border: rgba(20, 184, 166, 0.26);
+  --portal-text: #ecfdf5;
+  --portal-muted: #99f6e4;
+  --portal-accent: #10b981;
+  --portal-accent-soft: rgba(16, 185, 129, 0.15);
+}
+
+/* 04. CYBER FORENSICS – Threat Investigation Centre (Graphite Black / Crimson) */
+[data-portal="forensics"] {
+  --portal-bg: #070709;
+  --portal-surface: rgba(19, 14, 16, 0.9);
+  --portal-surface-2: rgba(31, 18, 22, 0.94);
+  --portal-border: rgba(239, 68, 68, 0.28);
+  --portal-text: #fef2f2;
+  --portal-muted: #fca5a5;
+  --portal-accent: #ef4444;
+  --portal-accent-soft: rgba(239, 68, 68, 0.15);
+}
+
+@keyframes slowDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-ambient-drift {
+  animation: slowDrift 18s ease-in-out infinite;
+}
+
+.animate-radar-sweep {
+  animation: radarSweep 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-drift,
+  .animate-radar-sweep {
+    animation: none !important;
+  }
+}
+
+.motion-paused .animate-ambient-drift,
+.motion-paused .animate-radar-sweep {
+  animation: none !important;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}

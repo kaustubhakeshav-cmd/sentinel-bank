@@ -1,0 +1,186 @@
+{
+  "model_version": "v1.0.0",
+  "trained_at": "2026-12-09T18:11:31.197313+00:00",
+  "feature_schema_version": "1.0.0",
+  "feature_columns": [
+    "log1p_amount",
+    "amount_to_customer_median_ratio",
+    "robust_amount_zscore",
+    "tx_count_5m",
+    "tx_count_1h",
+    "tx_count_24h",
+    "amount_sum_1h_log1p",
+    "seconds_since_last_tx_log1p",
+    "hour_sin",
+    "hour_cos",
+    "is_unusual_hour",
+    "is_weekend",
+    "device_novelty",
+    "channel_novelty",
+    "location_deviation",
+    "location_missing",
+    "is_new_beneficiary",
+    "history_tx_count_log1p"
+  ],
+  "dataset_verification": {
+    "dataset_source": "sentinel_synthetic_v1",
+    "row_count": 50000,
+    "meets_minimum_20k": true,
+    "duplicate_event_ids": 0,
+    "missing_rates": {
+      "source_event_id": 0.0,
+      "customer_id": 0.0,
+      "account_id": 0.0,
+      "amount": 0.0,
+      "currency": 0.0,
+      "transaction_type": 0.0,
+      "channel": 0.0,
+      "category": 0.0,
+      "counterparty_ref_masked": 0.0,
+      "location_bucket": 0.0,
+      "device_id": 0.0,
+      "source_ip_demo": 0.0,
+      "occurred_at": 0.0,
+      "is_fraud": 0.0,
+      "scenario_type": 0.0,
+      "dataset_source": 0.0,
+      "is_simulation": 0.0
+    },
+    "invalid_amount_count": 0,
+    "null_timestamp_count": 0,
+    "is_chronological_sortable": true,
+    "currencies": [
+      "INR"
+    ],
+    "fraud_label_count": 1250,
+    "fraud_prevalence_rate": 0.025,
+    "date_range_start": "2026-09-01T07:01:15.569493+00:00",
+    "date_range_end": "2026-11-30T23:48:16.733697+00:00",
+    "warnings": [],
+    "passed": true
+  },
+  "split_sizes": {
+    "train": 35000,
+    "validation": 7500,
+    "test": 7500
+  },
+  "normalization_bounds": {
+    "isolation_forest": {
+      "low_q": 0.3695263382851209,
+      "high_q": 0.7304892335234371
+    },
+    "lof_novelty": {
+      "low_q": 1.0588539150972527,
+      "high_q": 2.1344104433047093
+    }
+  },
+  "thresholds": {
+    "medium_risk": 0.4713,
+    "high_risk": 0.6546,
+    "isolation_forest_calibrated": 0.6546,
+    "lof_calibrated": 0.2415,
+    "random_forest_calibrated": 0.9055,
+    "statistical_mad_calibrated": 0.4007
+  },
+  "checksums_sha256": {
+    "isolation_forest.joblib": "696c01145b725e7f2ba2dfff54466ba0e7aa4f5a9db3264478b7f511c8b3a614",
+    "lof_novelty.joblib": "1c1b81a3505f1b0a41da5a98d59b52cc7a3d87b9b72447c1a89472d28d3cfdba",
+    "random_forest.joblib": "54e36c94833664f05360c6e89b390919bc5b1792d2b7d1fca1918c323b93f6aa"
+  },
+  "foren_pptx_walkthrough": {
+    "transactions": [
+      {
+        "event_id": "FOREN-PPTX-001",
+        "amount_inr": 1000.0,
+        "isolation_forest_score": 0.1569,
+        "lof_score": 0.0,
+        "random_forest_score": 0.0,
+        "insufficient_history": true
+      },
+      {
+        "event_id": "FOREN-PPTX-002",
+        "amount_inr": 1500.0,
+        "isolation_forest_score": 0.2965,
+        "lof_score": 0.0206,
+        "random_forest_score": 0.0,
+        "insufficient_history": true
+      },
+      {
+        "event_id": "FOREN-PPTX-003",
+        "amount_inr": 2000.0,
+        "isolation_forest_score": 0.6112,
+        "lof_score": 0.1343,
+        "random_forest_score": 0.0,
+        "insufficient_history": true
+      },
+      {
+        "event_id": "FOREN-PPTX-004",
+        "amount_inr": 1200.0,
+        "isolation_forest_score": 0.2247,
+        "lof_score": 0.0,
+        "random_forest_score": 0.0,
+        "insufficient_history": true
+      },
+      {
+        "event_id": "FOREN-PPTX-005",
+        "amount_inr": 80000.0,
+        "isolation_forest_score": 1.0,
+        "lof_score": 1.0,
+        "random_forest_score": 0.922,
+        "insufficient_history": true
+      }
+    ],
+    "final_tx_reasons": [
+      "INSUFFICIENT_HISTORY",
+      "AMOUNT_SPIKE",
+      "NEW_DEVICE",
+      "LOCATION_CHANGE",
+      "UNUSUAL_HOUR",
+      "NEW_CHANNEL",
+      "NEW_BENEFICIARY"
+    ],
+    "final_tx_explanation": "Customer has limited prior history (4 transactions; <5 baseline threshold), so confidence is marked low. Amount INR 80,000.00 is 59.3x the customer's prior rolling median (INR 1,350.00, robust z=80.0). Initiated from a device identifier not observed in prior trusted customer history. Location bucket changed compared to immediately prior activity (IN-MH). Occurred during an off-peak hour (2:00 UTC) rare in prior customer activity. Submitted over a banking channel not previously used by this customer. Destination counterparty has not appeared in prior historical transfers. Note: anomaly signals warrant human review and are not proof of fraud.",
+    "final_tx_top_contributions": [
+      {
+        "feature": "amount_to_customer_median_ratio",
+        "label": "Amount vs customer median ratio",
+        "observed_value": 59.2593,
+        "baseline_reference": 1.0,
+        "contribution_delta": 0.03683,
+        "direction": "increases_risk"
+      },
+      {
+        "feature": "robust_amount_zscore",
+        "label": "Amount statistical deviation (MAD z-score)",
+        "observed_value": 80.0,
+        "baseline_reference": 0.0,
+        "contribution_delta": 0.0361,
+        "direction": "increases_risk"
+      },
+      {
+        "feature": "device_novelty",
+        "label": "Unseen or newly observed device",
+        "observed_value": 1.0,
+        "baseline_reference": 0.0,
+        "contribution_delta": 0.02412,
+        "direction": "increases_risk"
+      },
+      {
+        "feature": "location_deviation",
+        "label": "Region / location change",
+        "observed_value": 1.0,
+        "baseline_reference": 0.0,
+        "contribution_delta": 0.0206,
+        "direction": "increases_risk"
+      },
+      {
+        "feature": "is_new_beneficiary",
+        "label": "New / first-time beneficiary",
+        "observed_value": 1.0,
+        "baseline_reference": 0.0,
+        "contribution_delta": 0.01891,
+        "direction": "increases_risk"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "services/api", "ml/src"]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S"]
+ignore = ["E501", "B008", "S101", "S105", "S106", "S107", "S311"]

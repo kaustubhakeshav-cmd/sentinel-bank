@@ -1,0 +1,40 @@
+\chapter{LITERATURE SURVEY}
+
+Detecting abnormal financial behaviour while defending online banking infrastructure against cyber intrusion spans three complementary research areas: unsupervised and supervised anomaly detection on tabular transaction streams, benchmark dataset provenance and temporal validation, and application/AI security governance frameworks.
+
+\section{Anomaly Detection and Supervised Fraud Models}
+\textbf{Isolation Forest:} Introduced by Liu, Ting, and Zhou \cite{b1}, Isolation Forest isolates observations by randomly selecting a feature and a split value between its minimum and maximum bounds. Because anomalies are both few and structurally distinct from dense normal clusters, they require significantly shorter average path lengths in randomized binary trees. Unlike distance- or density-based methods that scale poorly on high-volume transaction logs, Isolation Forest trains in sub-linear memory using sub-sampling and handles unlabeled transaction histories effectively, making it well suited as SENTINEL BANK's primary detector.
+
+\textbf{Local Outlier Factor (LOF):} Proposed by Breunig et al.\ \cite{b2}, LOF measures the local density deviation of a transaction relative to its $k$ nearest neighbours. While global detectors identify extreme spikes, LOF highlights subtle contextual outliers within heterogeneous customer cohorts. In real-time scoring, Scikit-learn \cite{b3} distinguishes transductive outlier detection (\texttt{fit\_predict}) from novelty detection (\texttt{novelty=True}), enabling trained LOF models to score unseen incoming transactions without refitting on every request.
+
+\textbf{Supervised Random Forest and Statistical Baselines:} Breiman's Random Forest \cite{b4} constructs an ensemble of decision trees using bootstrap aggregation and randomized feature splits. When verified fraud labels exist, balanced class-weighted Random Forests offer strong precision-recall discrimination on known fraud signatures, though they cannot directly detect novel zero-day attack patterns absent from historical labels. Complementing ML ensembles, robust statistical estimators---particularly rolling medians paired with Median Absolute Deviation (MAD) z-scores---provide transparent, outlier-resistant baselines even for sparse customer histories.
+
+\section{Benchmark Datasets and Leakage Considerations}
+Established academic fraud benchmarks exhibit critical structural trade-offs documented in prior empirical literature:
+\begin{itemize}
+    \item \textbf{ULB Credit Card Fraud Dataset:} Dal Pozzolo et al.\ \cite{b5} released 284,807 anonymized European cardholder transactions with 28 PCA-transformed features, \texttt{Time}, and \texttt{Amount}. While widely used for imbalanced anomaly benchmarking, the absence of customer identifiers prevents reconstructing individual rolling customer baselines.
+    \item \textbf{PaySim and BankSim:} Lopez-Rojas et al.\ \cite{b6,b7} developed multi-agent financial simulators generating millions of mobile-money and banking records. Prior evaluations warn against blind feature ingestion in PaySim due to balance-column leakage (\texttt{oldbalanceOrg} vs.\ \texttt{newbalanceOrig}), requiring careful schema harmonization that excludes post-transaction balance artifacts.
+    \item \textbf{IEEE-CIS Fraud Detection:} Provides rich e-commerce device, card, and email-domain attributes across 590,540 real-world records, illustrating the value of device novelty and temporal velocity signals alongside transaction amounts.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Comparison of Detection Techniques and Design Choices}
+\label{tab:lit_comparison}
+\begin{tabularx}{\textwidth}{@{}l l X X@{}}
+\toprule
+\textbf{Technique} & \textbf{Learning Mode} & \textbf{Strengths in Banking} & \textbf{Limitations Addressed in Design} \\
+\midrule
+Isolation Forest & Unsupervised & Scales cleanly; detects unseen anomalies without fraud labels & Requires careful threshold calibration; supplemented with perturbation explainability \\
+LOF (Novelty) & Semi-supervised & Captures local neighbourhood density deviations & Sensitive to $k$ and scaling; used as supporting comparison against IF \\
+Random Forest & Supervised & High precision on known labeled fraud motifs & Cannot detect novel patterns without labels; trained with class balancing \\
+Robust MAD Stats & Statistical & Interpretable baseline; resistant to extreme prior outliers & Univariate on amount; combined with velocity, device, and location features \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Cybersecurity and Responsible AI Standards}
+Modern banking prototypes must guard against broken access control, session hijacking, injection attacks, and unverified AI outputs. The \textbf{OWASP Application Security Verification Standard (ASVS) 5.0.0} \cite{b8} establishes rigorous requirements for Argon2id password storage, rotating refresh tokens, server-side authorization, input validation, and tamper-evident logging. Simultaneously, the \textbf{NIST AI Risk Management Framework (AI RMF 1.0)} \cite{b9} organizes trustworthy ML operation around four functions---\textit{Govern}, \textit{Map}, \textit{Measure}, and \textit{Manage}---emphasizing human oversight, precision-recall evaluation under class imbalance, explicit uncertainty reporting for sparse histories, and versioned model cards.
+
+\section{Conclusion from Literature Survey}
+The literature confirms that effective banking fraud analysis cannot rely solely on either static rules or an opaque supervised classifier. Combining an unsupervised Isolation Forest primary engine with LOF and MAD comparisons, enforcing strictly chronological leakage-free feature engineering, and embedding OWASP ASVS security and NIST AI RMF human-review workflows bridges the gap between theoretical ML notebooks and trustworthy cyber-forensics software.

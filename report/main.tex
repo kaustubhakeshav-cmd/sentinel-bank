@@ -1,0 +1,161 @@
+% ==============================================================================
+% SENTINEL BANK - Project Report (Overleaf / pdfLaTeX Ready)
+% Note: Acknowledgement, Certificate, and Paper Publication sections omitted
+%       as requested.
+% ==============================================================================
+\let\cleardoublepage\clearpage
+\documentclass[12pt,a4paper]{report}
+
+% --- Core Encoding, Typography & Layout ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{txfonts}
+\usepackage[left=2cm,top=2.2cm,right=2cm,bottom=2.2cm,headheight=16pt,headsep=18pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.5}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% --- Graphics, Tables, Diagrams & Plots ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,justification=centering}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=4pt}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% --- Math, Code & References ---
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[nottoc]{tocbibind}
+\usepackage[hidelinks]{hyperref}
+
+% --- Color Palette (Consistent with University Template) ---
+\definecolor{color1}{HTML}{990505}
+\definecolor{color2}{HTML}{2C72F5}
+\definecolor{vtuborderblue}{RGB}{0,51,153}
+\definecolor{codebg}{HTML}{F8FAFC}
+\definecolor{codeborder}{HTML}{CBD5E1}
+\definecolor{codekw}{HTML}{1D4ED8}
+\definecolor{codestr}{HTML}{047857}
+\definecolor{codecomment}{HTML}{64748B}
+
+% --- Code Listing Style ---
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecomment}\itshape,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{codecomment},
+  numbersep=6pt,
+  xleftmargin=1.4em,
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+% --- Project Metadata (Edit Student & Guide Details Here Once) ---
+\newcommand{\ProjectTitle}{SENTINEL BANK: Online Banking Fraud Pattern Analysis and Cyber Forensics Platform}
+\newcommand{\ShortTitle}{SENTINEL BANK: Fraud Analysis \& Cyber Forensics}
+\newcommand{\StudentOne}{Student Name 1}   \newcommand{\USNOne}{1RN24CS001}
+\newcommand{\StudentTwo}{Student Name 2}   \newcommand{\USNTwo}{1RN24CS002}
+\newcommand{\StudentThree}{Student Name 3} \newcommand{\USNThree}{1RN24CS003}
+\newcommand{\StudentFour}{Student Name 4}  \newcommand{\USNFour}{1RN24CS004}
+\newcommand{\GuideName}{Guide Name}
+\newcommand{\GuideDesignation}{Assistant Professor}
+\newcommand{\AcademicYear}{2026--2027}
+
+% --- Clean Chapter Heading Spacing ---
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  {\parindent \z@ \raggedright \normalfont
+    \ifnum \c@secnumdepth >\m@ne
+        \Large\bfseries\textcolor{color1}{\@chapapp\space \thechapter}
+        \par\nobreak
+        \vskip 10\p@
+    \fi
+    \interlinepenalty\@M
+    \LARGE \bfseries #1\par\nobreak
+    \vskip 22\p@
+  }}
+\renewcommand{\@makeschapterhead}[1]{%
+  {\parindent \z@ \raggedright \normalfont
+    \interlinepenalty\@M
+    \LARGE \bfseries #1\par\nobreak
+    \vskip 22\p@
+  }}
+\makeatother
+
+\hyphenpenalty=5000
+\tolerance=1000
+\bibliographystyle{IEEEtran}
+\renewcommand{\bibname}{References}
+
+% --- Headers & Footers ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter \thechapter}{}}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\ShortTitle}
+\fancyfoot[L]{\small Dept. of CSE, RNSIT}
+\fancyfoot[C]{\small 2026--27}
+\fancyfoot[R]{\small Page \thepage}
+\renewcommand{\headrulewidth}{1.2pt}
+\renewcommand{\footrulewidth}{1.2pt}
+
+\begin{document}
+
+% --- Cover Page (Certificate, Acknowledgement & Paper Publication Excluded) ---
+\include{coverpage}
+
+% --- Front Matter ---
+\pagenumbering{roman}
+\include{abstract}
+
+\tableofcontents
+\thispagestyle{plain}
+\clearpage
+\listoffigures
+\thispagestyle{plain}
+\clearpage
+\listoftables
+\thispagestyle{plain}
+\clearpage
+
+% --- Main Body ---
+\setcounter{page}{1}
+\pagenumbering{arabic}
+\justifying
+
+\include{01_introduction}
+\include{02_literature_survey}
+\include{03_problem_statement}
+\include{04_system_architecture}
+\include{05_implementation}
+\include{06_results_and_conclusion}
+\include{references}
+
+\end{document}

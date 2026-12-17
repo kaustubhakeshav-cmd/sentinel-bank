@@ -1,0 +1,108 @@
+\chapter{RESULTS, CONCLUSION, AND FUTURE ENHANCEMENTS}
+
+\section{ML Evaluation Results on Held-Out Chronological Test Split}
+Because fraud datasets exhibit strong class imbalance (2.5\% anomaly prevalence overall; 2.85\% in the 7,500-row held-out chronological test window containing 214 positive cases), accuracy alone is misleading. Table~\ref{tab:eval_metrics} and Figure~\ref{fig:eval_chart} report Precision, Recall, F1-score, Precision-Recall AUC (PR-AUC), ROC-AUC, False Positive Rate (FPR), and confusion matrices directly from the trained \texttt{v1.0.0} artifacts.
+
+\begin{table}[H]
+\centering
+\caption{Held-Out Chronological Test Partition Evaluation ($n = 7,500$, Positives $= 214$)}
+\label{tab:eval_metrics}
+\begin{tabularx}{\textwidth}{@{}l c c c c c c l@{}}
+\toprule
+\textbf{Model} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{FPR} & \textbf{TN / FP / FN / TP} \\
+\midrule
+Isolation Forest (Primary) & 0.8565 & 0.8925 & 0.8741 & 0.9474 & 0.9987 & 0.004392 & 7254 / 32 / 23 / 191 \\
+Local Outlier Factor       & 0.3333 & 0.6075 & 0.4305 & 0.5907 & 0.9411 & 0.035685 & 7026 / 260 / 84 / 130 \\
+Random Forest (Supervised) & 1.0000 & 0.9626 & 0.9810 & 1.0000 & 1.0000 & 0.000000 & 7286 / 0 / 8 / 206 \\
+Statistical MAD Baseline   & 0.9119 & 0.9673 & 0.9388 & 0.9814 & 0.9995 & 0.002745 & 7266 / 20 / 7 / 207 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=0.92\textwidth,
+    height=6.8cm,
+    bar width=9pt,
+    ymin=0, ymax=1.08,
+    ylabel={Score (0.0 to 1.0)},
+    symbolic x coords={Isolation Forest, LOF Novelty, Random Forest, Statistical MAD},
+    xtick=data,
+    enlarge x limits=0.18,
+    x tick label style={font=\small},
+    legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize},
+    ymajorgrids=true,
+    grid style=dashed,
+    nodes near coords,
+    every node near coord/.append style={font=\tiny,rotate=90,anchor=west}
+]
+\addplot[fill=color2!80] coordinates {(Isolation Forest,0.8565) (LOF Novelty,0.3333) (Random Forest,1.0000) (Statistical MAD,0.9119)};
+\addplot[fill=teal!75]   coordinates {(Isolation Forest,0.8925) (LOF Novelty,0.6075) (Random Forest,0.9626) (Statistical MAD,0.9673)};
+\addplot[fill=orange!80] coordinates {(Isolation Forest,0.8741) (LOF Novelty,0.4305) (Random Forest,0.9810) (Statistical MAD,0.9388)};
+\addplot[fill=color1!80] coordinates {(Isolation Forest,0.9474) (LOF Novelty,0.5907) (Random Forest,1.0000) (Statistical MAD,0.9814)};
+\legend{Precision, Recall, F1-Score, PR-AUC}
+\end{axis}
+\end{tikzpicture}
+\caption{Comparative Performance Across Unsupervised, Local, Supervised, and Statistical Models (Test Split)}
+\label{fig:eval_chart}
+\end{figure}
+
+\section{FOREN.pptx Reference Walkthrough Validation}
+To preserve complete fidelity to the source presentation, SENTINEL BANK seeds and scores the illustrative five-transaction customer sequence (INR 1,000, INR 1,500, INR 2,000, INR 1,200 followed by INR 80,000). Table~\ref{tab:foren_walk} summarizes the model outputs. Notably, while all detectors flag the INR 80,000 transaction, the system explicitly attaches \texttt{INSUFFICIENT\_HISTORY} to communicate that five observations cannot form a mature production baseline.
+
+\begin{table}[H]
+\centering
+\caption{Scoring Results for the FOREN.pptx Reference Sequence}
+\label{tab:foren_walk}
+\begin{tabularx}{\textwidth}{@{}l c c c c X@{}}
+\toprule
+\textbf{Event ID} & \textbf{Amount (INR)} & \textbf{Channel} & \textbf{IF Score} & \textbf{LOF Score} & \textbf{Risk Band \& Reason Codes} \\
+\midrule
+FOREN-PPTX-001 & 1,000  & UPI         & 0.1569 & 0.0000 & \texttt{low} (\texttt{INSUFFICIENT\_HISTORY}) \\
+FOREN-PPTX-002 & 1,500  & UPI         & 0.2965 & 0.0206 & \texttt{low} (\texttt{INSUFFICIENT\_HISTORY}, \texttt{NEW\_BENEFICIARY}) \\
+FOREN-PPTX-003 & 2,000  & MOBILE\_APP & 0.6112 & 0.1343 & \texttt{high} (\texttt{NEW\_CHANNEL}, \texttt{NEW\_BENEFICIARY}, \texttt{INSUFFICIENT\_HISTORY}) \\
+FOREN-PPTX-004 & 1,200  & UPI         & 0.2247 & 0.0000 & \texttt{low} (\texttt{INSUFFICIENT\_HISTORY}, \texttt{NEW\_BENEFICIARY}) \\
+FOREN-PPTX-005 & 80,000 & NEFT        & 1.0000 & 1.0000 & \texttt{high}: \texttt{AMOUNT\_SPIKE}, \texttt{NEW\_DEVICE}, \texttt{LOCATION\_CHANGE}, \texttt{UNUSUAL\_HOUR}, \texttt{NEW\_CHANNEL} (MAD $z=80.0$, RF $0.9220$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Automated Verification, Security Testing, and Build Results}
+All functional, ML, security, and frontend checks passed cleanly after final edits:
+\begin{itemize}
+    \item \textbf{Static Analysis (\texttt{ruff check}):} Zero warnings or errors across backend API modules, ML training/scoring scripts, and test suites.
+    \item \textbf{Frontend Compilation (\texttt{tsc -b \&\& vite build}):} Zero TypeScript errors; Vite generated route-split production bundles for all four portals (\texttt{AdminPortal}, \texttt{AnalystPortal}, \texttt{CustomerPortal}, \texttt{ForensicsPortal}).
+    \item \textbf{Pytest Security, ML, and E2E Suite (\texttt{15/15 passed}):} Table~\ref{tab:tests} summarizes the verified test cases.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Summary of Automated Verification and Security Test Suite (15 Passed)}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Suite} & \textbf{Test Focus} & \textbf{Verified Outcome} \\
+\midrule
+ML Pipeline & Verification \& Leakage Safety & Removes duplicates/invalid rows; causal features strictly ignore future records \\
+ML Pipeline & FOREN.pptx \& Graceful Fallback & Flags INR 80,000 with low-history caveat; returns \texttt{scoring\_unavailable} if model missing \\
+Security/RBAC & Vertical \& Horizontal IDOR & Blocks customer tokens from Admin/Analyst/Forensics (\texttt{403}) and cross-customer IDs (\texttt{404}) \\
+Session/MFA & Refresh Reuse \& TOTP MFA & Stale refresh token reuse revokes session; TOTP + recovery codes verified end-to-end \\
+Safety Guards & Final Admin \& Injection Defenses & Prevents disabling final admin; blocks AI prompt injection; neutralizes CSV formulas \\
+E2E Flows & Idempotency, Concurrency \& Vault & Enforces \texttt{409} on idempotency/version conflict; detects disk vault tampering; verifies audit hash chain and WebSocket auth \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+SENTINEL BANK demonstrates how anomaly detection can be engineered into a cohesive, security-hardened banking and cyber forensics prototype rather than an isolated collection of charts. By combining strictly causal per-customer behavioural profiling, an unsupervised Isolation Forest detector supported by LOF, Random Forest, and MAD comparisons, real-time WebSocket event streaming, server-side RBAC, SHA-256 out-of-web-root evidence preservation, and human-in-the-loop review workflows, the platform directly addresses high transaction volumes, evolving attack vectors, delayed discovery, and explainability requirements.
+
+\section{Future Enhancements}
+\begin{itemize}
+    \item \textbf{Distributed Kafka Streaming:} Replace the in-memory WebSocket event bus with partitioned Apache Kafka topics (\texttt{transaction.raw}, \texttt{transaction.scored}, \texttt{incident.telemetry}) for horizontal multi-consumer scalability.
+    \item \textbf{External Benchmark Validation and Drift Alerts:} Validate model thresholds across larger anonymized multi-institution datasets and automate population stability index (PSI) drift notifications prior to human-approved retraining.
+    \item \textbf{Graph Neural and Entity-Link Analysis:} Extend multi-account mule-ring detection using graph clustering across shared device fingerprints, IP subnets, and beneficiary networks.
+    \item \textbf{Hardware-Backed Key Management and WORM Audit Export:} Integrate cloud KMS/HSM key rotation, WebAuthn passkeys, and immutable Write-Once-Read-Many (WORM) external audit archiving for production banking readiness.
+\end{itemize}

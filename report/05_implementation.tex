@@ -1,0 +1,108 @@
+\chapter{IMPLEMENTATION AND METHODOLOGY}
+
+This chapter details the dataset generation and verification pipeline, leakage-safe behavioural feature engineering, hybrid machine-learning training and live inference logic, and cybersecurity/forensics controls implemented across the repository.
+
+\section{Dataset Verification and Chronological Partitioning}
+To demonstrate per-customer behavioural modeling rather than generic card classification, the ML pipeline (\texttt{sentinel\_ml}) generates a deterministic 50,000-transaction synthetic banking benchmark across 450 customer cohorts spanning 90 days (\texttt{sentinel\_synthetic\_v1}), alongside CSV harmonization adapters for external research benchmarks (ULB, IEEE-CIS, PaySim with balance-leakage columns excluded, and BankSim). Before training, \texttt{verify\_transaction\_dataset} audits row counts against the 20,000-row minimum threshold, removes duplicate \texttt{source\_event\_id} entries, enforces strictly positive amounts and valid UTC timestamps, and measures missingness rates. The verified dataset is partitioned chronologically into \textbf{70\% Training (35,000 rows)}, \textbf{15\% Validation (7,500 rows)}, and \textbf{15\% Held-out Test (7,500 rows)} so future transactions never inform earlier decisions.
+
+\section{Leakage-Safe Causal Feature Engineering}
+Training and live FastAPI scoring share the identical \texttt{CustomerRollingState} implementation (schema version \texttt{1.0.0}). As depicted in Figure~\ref{fig:pipeline}, for any candidate transaction $T_i$ occurring at $t_i$, all 18 features (Table~\ref{tab:features}) are derived solely from trusted transactions $T_j$ of the same customer where $t_j < t_i$. Unresolved high-risk or fraudulent transactions are excluded from rolling baseline updates to mitigate baseline poisoning.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.7cm,
+    step/.style={rectangle, rounded corners=4pt, draw=vtuborderblue, fill=blue!5, thick, align=center, minimum height=0.95cm, minimum width=2.4cm, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+\node[step] (raw) {\textbf{1. Raw Event}\\Validate + Idempotency};
+\node[step, right=0.55cm of raw] (hist) {\textbf{2. Prior Filter}\\Trusted Tx $t_j < t_i$};
+\node[step, right=0.55cm of hist] (feat) {\textbf{3. 18 Features}\\Amount, Velocity, Device};
+\node[step, right=0.55cm of feat] (scale) {\textbf{4. Preprocess}\\Median Impute + RobustScaler};
+\node[step, right=0.55cm of scale] (model) {\textbf{5. Hybrid Scoring}\\IF + LOF + RF + MAD};
+\node[step, right=0.55cm of model] (out) {\textbf{6. Explain \& Route}\\Band + Alert / Incident};
+
+\draw[arr] (raw) -- (hist);
+\draw[arr] (hist) -- (feat);
+\draw[arr] (feat) -- (scale);
+\draw[arr] (scale) -- (model);
+\draw[arr] (model) -- (out);
+\end{tikzpicture}%
+}
+\caption{Leakage-Safe Feature Preprocessing and Real-Time Scoring Pipeline}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Engineered Behavioural Feature Schema (Version 1.0.0)}
+\label{tab:features}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Category} & \textbf{Feature Names} & \textbf{Behavioural Signal Captured} \\
+\midrule
+Amount Scale & \texttt{log1p\_amount}, \texttt{amount\_to\_customer\_median\_ratio}, \texttt{robust\_amount\_zscore} & Log amount and deviation relative to customer rolling median and MAD scale ($1.4826 \cdot \text{MAD}$) \\
+Velocity Windows & \texttt{tx\_count\_5m}, \texttt{tx\_count\_1h}, \texttt{tx\_count\_24h}, \texttt{amount\_sum\_1h\_log1p}, \texttt{seconds\_since\_last\_tx\_log1p} & Detects rapid automated burst transfers and compressed inter-transaction gaps \\
+Temporal Habits & \texttt{hour\_sin}, \texttt{hour\_cos}, \texttt{is\_unusual\_hour}, \texttt{is\_weekend} & Cyclical UTC hour encoding and off-peak night deviation against prior customer hours \\
+Context \& Novelty & \texttt{device\_novelty}, \texttt{channel\_novelty}, \texttt{location\_deviation}, \texttt{location\_missing}, \texttt{is\_new\_beneficiary} & Identifies unseen devices, channels, coarse region transitions, missing location, and new payees \\
+History Maturity & \texttt{history\_tx\_count\_log1p} & Flags sparse customer baselines ($<5$ prior records) as \texttt{insufficient\_history} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hybrid ML Models and Explainability}
+The primary unsupervised \textbf{Isolation Forest} (\texttt{n\_estimators=250}, \texttt{max\_samples=2048}) and supporting \textbf{Local Outlier Factor} (\texttt{n\_neighbors=35}, \texttt{novelty=True}) are fitted exclusively on legitimate records within the 35,000-row training window. A supervised \textbf{Random Forest} (\texttt{n\_estimators=180}, \texttt{class\_weight="balanced"}) provides labeled comparison alongside a statistical MAD baseline. Raw \texttt{-score\_samples} outputs are min-max normalized using training/validation quantile bounds and combined via a transparent weighted risk index ($0.50\,\text{IF} + 0.15\,\text{LOF} + 0.20\,\text{RF} + 0.15\,\text{Stat}$), with multi-signal escalation rules for combined amount spikes, unseen devices, and region jumps.
+
+To explain every flagged score without relying on speculative LLM prose, \texttt{compute\_feature\_contributions} evaluates single-feature baseline perturbations against neutral reference values and renders computed reason codes (\texttt{AMOUNT\_SPIKE}, \texttt{VELOCITY\_BURST}, \texttt{NEW\_DEVICE}, \texttt{LOCATION\_CHANGE}, \texttt{UNUSUAL\_HOUR}). Listing~\ref{lst:iforest} shows the core training pipeline, and Listing~\ref{lst:ingest} outlines idempotent live ingestion and scoring.
+
+\begin{lstlisting}[language=Python,caption={Isolation Forest and LOF Pipeline Training (sentinel\_ml/train.py)},label={lst:iforest}]
+iforest_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", RobustScaler()),
+    ("detector", IsolationForest(
+        n_estimators=250,
+        max_samples=min(2048, len(X_train_legit)),
+        contamination="auto",
+        random_state=seed,
+        n_jobs=-1,
+    )),
+])
+iforest_pipe.fit(X_train_legit)
+
+lof_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", RobustScaler()),
+    ("detector", LocalOutlierFactor(
+        n_neighbors=35, novelty=True, contamination="auto", n_jobs=-1
+    )),
+])
+lof_pipe.fit(X_lof_fit)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Idempotent Transaction Ingestion and Real-Time Scoring Service},label={lst:ingest}]
+existing = db.execute(
+    select(Transaction).where(Transaction.source_event_id == source_event_id)
+).scalar_one_or_none()
+if existing:
+    if existing.idempotency_payload_hash != payload_hash:
+        raise HTTPException(status_code=409, detail="Idempotency key conflict")
+    return {"idempotent_replay": True, "transaction_id": existing.transaction_id}
+
+prior_rows = db.execute(
+    select(Transaction).where(
+        Transaction.customer_id == customer.customer_id,
+        Transaction.occurred_at < occ_utc,
+        Transaction.status.in_(["completed", "confirmed_by_customer"]),
+    ).order_by(Transaction.occurred_at.asc())
+).scalars().all()
+score_res = scoring_service.score_transaction(history_records=prior_rows, candidate=candidate)
+\end{lstlisting}
+
+\section{Cybersecurity, Forensics Vault, and AI Safety Controls}
+\begin{itemize}
+    \item \textbf{Authentication, Session Rotation, and RBAC:} Passwords are hashed using Argon2id (\texttt{time\_cost=2}, \texttt{memory\_cost=65536}). TOTP secrets are encrypted at rest with HMAC-SHA256 authentication tags, and single-use recovery codes are stored only as SHA-256 hashes. Refresh tokens rotate on every renewal; presenting a stale refresh token immediately revokes the server session.
+    \item \textbf{Forensic Evidence and Hash-Chained Audit Ledger:} Evidence snapshots are serialized canonically to disk outside the web root (\texttt{evidence\_vault/}) with SHA-256 digests verified on read and export, recording every custody action (\texttt{collected}, \texttt{hash\_verified}, \texttt{exported}) in \texttt{custody\_events}. All sensitive actions append a record to \texttt{audit\_events} linking \texttt{prev\_hash} to \texttt{entry\_hash}, verifiable via \texttt{/api/v1/forensics/audit-verify}.
+    \item \textbf{Threat Simulation Laboratory:} Five deterministic scenarios (\texttt{credential\_stuffing}, \texttt{account\_takeover}, \texttt{burst\_velocity}, \texttt{impossible\_travel}, \texttt{phishing\_transfer}) replay synthetic telemetry strictly inside the local database and WebSocket bus, clearly stamped \texttt{SIMULATION}, with one-click reset of disposable \texttt{SIM-RUN-*} records.
+    \item \textbf{Constrained AI Assistant:} Filters prompt-injection patterns, retrieves only permission-checked facts enclosed in \texttt{UNTRUSTED\_RECORD\_DATA} boundary markers, separates observed facts from model signals, cites exact record IDs, and operates offline via a deterministic grounded synthesizer when external API keys are unset.
+\end{itemize}

@@ -1,0 +1,174 @@
+{
+  "validation": {
+    "isolation_forest": {
+      "model_name": "IsolationForest",
+      "split": "validation",
+      "n_samples": 7500,
+      "positives": 228,
+      "prevalence": 0.0304,
+      "threshold": 0.654554,
+      "precision": 0.9316,
+      "recall": 0.9561,
+      "f1_score": 0.9437,
+      "pr_auc": 0.9848,
+      "roc_auc": 0.9996,
+      "false_positive_rate": 0.0022,
+      "false_negative_rate": 0.0439,
+      "confusion_matrix": {
+        "tn": 7256,
+        "fp": 16,
+        "fn": 10,
+        "tp": 218
+      }
+    },
+    "lof_novelty": {
+      "model_name": "LocalOutlierFactor",
+      "split": "validation",
+      "n_samples": 7500,
+      "positives": 228,
+      "prevalence": 0.0304,
+      "threshold": 0.241464,
+      "precision": 0.5551,
+      "recall": 0.6404,
+      "f1_score": 0.5947,
+      "pr_auc": 0.6673,
+      "roc_auc": 0.9769,
+      "false_positive_rate": 0.016089,
+      "false_negative_rate": 0.3596,
+      "confusion_matrix": {
+        "tn": 7155,
+        "fp": 117,
+        "fn": 82,
+        "tp": 146
+      }
+    },
+    "random_forest": {
+      "model_name": "RandomForest",
+      "split": "validation",
+      "n_samples": 7500,
+      "positives": 228,
+      "prevalence": 0.0304,
+      "threshold": 0.905503,
+      "precision": 1.0,
+      "recall": 0.9649,
+      "f1_score": 0.9821,
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0351,
+      "confusion_matrix": {
+        "tn": 7272,
+        "fp": 0,
+        "fn": 8,
+        "tp": 220
+      }
+    },
+    "statistical_mad": {
+      "model_name": "StatisticalMAD",
+      "split": "validation",
+      "n_samples": 7500,
+      "positives": 228,
+      "prevalence": 0.0304,
+      "threshold": 0.400734,
+      "precision": 0.9274,
+      "recall": 0.9518,
+      "f1_score": 0.9394,
+      "pr_auc": 0.9793,
+      "roc_auc": 0.9994,
+      "false_positive_rate": 0.002338,
+      "false_negative_rate": 0.0482,
+      "confusion_matrix": {
+        "tn": 7255,
+        "fp": 17,
+        "fn": 11,
+        "tp": 217
+      }
+    }
+  },
+  "test": {
+    "isolation_forest": {
+      "model_name": "IsolationForest",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.654554,
+      "precision": 0.8565,
+      "recall": 0.8925,
+      "f1_score": 0.8741,
+      "pr_auc": 0.9474,
+      "roc_auc": 0.9987,
+      "false_positive_rate": 0.004392,
+      "false_negative_rate": 0.1075,
+      "confusion_matrix": {
+        "tn": 7254,
+        "fp": 32,
+        "fn": 23,
+        "tp": 191
+      }
+    },
+    "lof_novelty": {
+      "model_name": "LocalOutlierFactor",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.241464,
+      "precision": 0.3333,
+      "recall": 0.6075,
+      "f1_score": 0.4305,
+      "pr_auc": 0.5907,
+      "roc_auc": 0.9411,
+      "false_positive_rate": 0.035685,
+      "false_negative_rate": 0.3925,
+      "confusion_matrix": {
+        "tn": 7026,
+        "fp": 260,
+        "fn": 84,
+        "tp": 130
+      }
+    },
+    "random_forest": {
+      "model_name": "RandomForest",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.905503,
+      "precision": 1.0,
+      "recall": 0.9626,
+      "f1_score": 0.981,
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0374,
+      "confusion_matrix": {
+        "tn": 7286,
+        "fp": 0,
+        "fn": 8,
+        "tp": 206
+      }
+    },
+    "statistical_mad": {
+      "model_name": "StatisticalMAD",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.400734,
+      "precision": 0.9119,
+      "recall": 0.9673,
+      "f1_score": 0.9388,
+      "pr_auc": 0.9814,
+      "roc_auc": 0.9995,
+      "false_positive_rate": 0.002745,
+      "false_negative_rate": 0.0327,
+      "confusion_matrix": {
+        "tn": 7266,
+        "fp": 20,
+        "fn": 7,
+        "tp": 207
+      }
+    }
+  }
+}

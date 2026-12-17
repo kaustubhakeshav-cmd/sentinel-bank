@@ -1,0 +1,111 @@
+{
+  "model_name": "SENTINEL BANK Hybrid Anomaly & Fraud Risk Engine",
+  "model_version": "v1.0.0",
+  "owner": "SENTINEL BANK Academic Cyber & Fraud ML Team",
+  "intended_use": "Surface anomalous synthetic banking transactions for human analyst review and cyber forensic triage.",
+  "prohibited_use": "Do NOT use as autonomous proof of criminal intent, automated account seizure, credit underwriting, or live core-banking enforcement.",
+  "algorithms": {
+    "primary": "IsolationForest (unsupervised, fitted on benign training window)",
+    "supporting_local": "LocalOutlierFactor (novelty=True, local density comparison)",
+    "supervised_comparison": "RandomForestClassifier (balanced class weights, labeled benchmark)",
+    "statistical_baseline": "Customer rolling median & MAD z-score"
+  },
+  "score_interpretation": "Normalized score in [0, 1] reflects relative outlier isolation depth / deviation; it is NOT a calibrated probability of fraud.",
+  "evaluation_test": {
+    "isolation_forest": {
+      "model_name": "IsolationForest",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.654554,
+      "precision": 0.8565,
+      "recall": 0.8925,
+      "f1_score": 0.8741,
+      "pr_auc": 0.9474,
+      "roc_auc": 0.9987,
+      "false_positive_rate": 0.004392,
+      "false_negative_rate": 0.1075,
+      "confusion_matrix": {
+        "tn": 7254,
+        "fp": 32,
+        "fn": 23,
+        "tp": 191
+      }
+    },
+    "lof_novelty": {
+      "model_name": "LocalOutlierFactor",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.241464,
+      "precision": 0.3333,
+      "recall": 0.6075,
+      "f1_score": 0.4305,
+      "pr_auc": 0.5907,
+      "roc_auc": 0.9411,
+      "false_positive_rate": 0.035685,
+      "false_negative_rate": 0.3925,
+      "confusion_matrix": {
+        "tn": 7026,
+        "fp": 260,
+        "fn": 84,
+        "tp": 130
+      }
+    },
+    "random_forest": {
+      "model_name": "RandomForest",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.905503,
+      "precision": 1.0,
+      "recall": 0.9626,
+      "f1_score": 0.981,
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0374,
+      "confusion_matrix": {
+        "tn": 7286,
+        "fp": 0,
+        "fn": 8,
+        "tp": 206
+      }
+    },
+    "statistical_mad": {
+      "model_name": "StatisticalMAD",
+      "split": "test",
+      "n_samples": 7500,
+      "positives": 214,
+      "prevalence": 0.028533,
+      "threshold": 0.400734,
+      "precision": 0.9119,
+      "recall": 0.9673,
+      "f1_score": 0.9388,
+      "pr_auc": 0.9814,
+      "roc_auc": 0.9995,
+      "false_positive_rate": 0.002745,
+      "false_negative_rate": 0.0327,
+      "confusion_matrix": {
+        "tn": 7266,
+        "fp": 20,
+        "fn": 7,
+        "tp": 207
+      }
+    }
+  },
+  "limitations": [
+    "Trained on synthetic multi-scenario INR transaction telemetry (not real bank production records).",
+    "Customers with fewer than 5 prior transactions are marked 'insufficient_history' to avoid overconfident scoring.",
+    "IP geolocation/region signals are coarse and can be affected by VPNs or travel."
+  ],
+  "nist_ai_rmf_alignment": {
+    "govern": "Versioned artifacts, SHA-256 integrity checks, prohibited-use boundaries, and human oversight policy.",
+    "map": "Explicit feature provenance, missingness indicators, and synthetic data disclosure.",
+    "measure": "Chronological split with PR-AUC, F1, Recall, Precision, FPR, and confusion matrix.",
+    "manage": "Alert bands route to analyst queue; false-positive feedback creates new review records without erasing model outputs."
+  }
+}
